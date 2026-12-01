@@ -1,145 +1,201 @@
-# Income & Expense Tracker — Firebase Edition
+# FinSight — Firebase Expense, Income & Investment Tracker
 
-A responsive personal finance tracker built with plain HTML, CSS and JavaScript. Transaction data is stored in **Cloud Firestore** and protected per anonymous Firebase user.
+A GitHub-ready, responsive personal finance dashboard connected to **Firebase project `budget-tracker-28b68`**.
 
-## Features
+## What is included
 
-- Add income and expenses with date, amount, transaction type and category
-- Separate **Transactions** and **Analysis** tabs
-- Edit, delete and filter transactions
-- Total income, total expenses, balance and savings rate
-- Expense pie chart with category percentages and highest-spending category
-- Live Firestore synchronization
-- Anonymous Firebase Authentication so each browser user has a private Firestore path
-- Responsive design with no build step and no third-party chart library
+- Separate **Income**, **Expense**, and **Investment** transaction types
+- Dedicated categories for income, expenses, and investments, plus custom typed categories
+- Investments are excluded from expense totals and handled as the **Savings** portion of 50/30/20
+- Current-month vs previous-month comparisons
+- Pictographic dashboard with KPI cards, line chart, bar chart, doughnut charts, category movement, and 50/30/20 visuals
+- Two responsive layouts:
+  - Laptop/desktop: fixed side navigation and multi-column analytical dashboard
+  - Mobile: compact cards, sticky header, bottom navigation, and touch-friendly forms
+- Excel/CSV bulk import with validation and a styled Excel template
+- Excel, CSV, and **AI-ready JSON** downloads
+- Recurring income, expenses, and investments with duplicate-safe automatic catch-up
+- Optional daily scheduled Cloud Function for recurrence while the app is closed
+- Google sign-in and anonymous guest mode
+- Profile settings for display name, currency, income target, and spending limit
+- Separate Income, Expense, and Investment analysis tabs
+- Event views for trips, movies, celebrations, projects, and other purposes
+- Firestore rules that isolate every user's data
 
 ## Project files
 
 ```text
-.
-├── index.html                 # App interface
-├── styles.css                # Responsive styling
-├── app.js                    # App and Firebase logic
-├── firebase-config.js        # Your Firebase web configuration
-├── firestore.rules           # Per-user database security
-├── firestore.indexes.json    # Firestore indexes
-├── firebase.json             # Firebase Hosting/Firestore configuration
-├── .firebaserc.example       # Firebase project alias template
+expense-tracker-firebase-v2/
+├── index.html
+├── styles.css
+├── app.js
+├── firebase-config.js
+├── expense-tracker-import-template.xlsx
+├── firestore.rules
+├── firestore.indexes.json
+├── firebase.json
+├── .firebaserc
 ├── .gitignore
-├── LICENSE
-└── README.md
+├── functions/
+│   ├── index.js
+│   └── package.json
+├── README.md
+└── LICENSE
 ```
 
-## 1. Create the Firebase project
+## Firebase setup
 
-1. Go to [Firebase Console](https://console.firebase.google.com/) and select **Add project**.
-2. Open **Build → Firestore Database**, select **Create database**, and choose a region close to your users.
-3. Open **Build → Authentication → Sign-in method** and enable **Anonymous**.
-4. Open **Project settings → General → Your apps** and add a **Web app**.
-5. Copy the Firebase configuration values shown by the console.
+The included `firebase-config.js` already contains the latest web configuration supplied for:
 
-## 2. Add your Firebase configuration
-
-Open `firebase-config.js` and replace every placeholder:
-
-```js
-const firebaseConfig = {
-  apiKey: "...",
-  authDomain: "...",
-  projectId: "...",
-  storageBucket: "...",
-  messagingSenderId: "...",
-  appId: "..."
-};
+```text
+budget-tracker-28b68
 ```
 
-The Firebase web configuration is not a password and can be committed to GitHub. Access control comes from Authentication and the supplied `firestore.rules`. Do not put Admin SDK private keys or service-account JSON files in this repository.
+### 1. Create Firestore
 
-## 3. Test locally
+In Firebase Console:
 
-ES modules do not work correctly when `index.html` is opened as a `file://` URL. Run a local web server from the project folder:
+1. Open **Build → Firestore Database**.
+2. Click **Create database**.
+3. Choose a location. For India, `asia-south1` is a practical option if available for your project.
+4. Start in production mode.
 
-```bash
-python3 -m http.server 8080
-```
-
-Then open `http://localhost:8080`.
-
-## 4. Upload to GitHub
-
-Create an empty GitHub repository, then run inside this folder:
-
-```bash
-git init
-git add .
-git commit -m "Add Firebase expense tracker"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git push -u origin main
-```
-
-### Optional: host with GitHub Pages
-
-In the GitHub repository, open **Settings → Pages** and select:
-
-- Source: **Deploy from a branch**
-- Branch: **main**
-- Folder: **/(root)**
-
-Add the generated GitHub Pages domain to **Firebase Console → Authentication → Settings → Authorized domains** if Firebase rejects sign-in from that domain.
-
-## 5. Deploy Firestore rules and Firebase Hosting
-
-Install the Firebase CLI and sign in:
+Deploy the included rules and indexes:
 
 ```bash
 npm install -g firebase-tools
 firebase login
-```
-
-Copy the project alias template and replace `YOUR_PROJECT_ID`:
-
-```bash
-cp .firebaserc.example .firebaserc
-```
-
-Deploy the rules, indexes and website:
-
-```bash
-firebase deploy
-```
-
-Or deploy only Firestore security:
-
-```bash
 firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-## Data model
+### 2. Enable authentication
 
-Each anonymous user writes only to their own collection:
+In **Build → Authentication → Sign-in method**:
+
+1. Enable **Google** and select a project support email.
+2. Enable **Anonymous** if you want the “Try as guest” button.
+3. Under **Authentication → Settings → Authorized domains**, add:
+   - `localhost` for local testing
+   - `YOUR-GITHUB-USERNAME.github.io` for GitHub Pages
+   - Your custom domain, if used
+
+Google sign-in will fail with `auth/unauthorized-domain` until the deployed domain is authorized.
+
+## Run locally
+
+ES modules and Firebase Auth should be served over HTTP rather than opened as a `file://` URL.
+
+```bash
+cd expense-tracker-firebase-v2
+python3 -m http.server 8080
+```
+
+Open `http://localhost:8080`.
+
+## Deploy to GitHub Pages
+
+1. Create a GitHub repository.
+2. Upload all project files except `functions/node_modules`.
+3. In the repository, open **Settings → Pages**.
+4. Set the source to the main branch and root folder.
+5. Add `YOUR-GITHUB-USERNAME.github.io` to Firebase Authentication authorized domains.
+
+The Firebase web API key is expected to be visible in a browser application. Data protection comes from Firebase Authentication, Firestore security rules, API restrictions, and App Check—not from hiding `firebase-config.js`. Never commit service-account JSON or Admin SDK private keys.
+
+## Deploy to Firebase Hosting
+
+```bash
+firebase login
+firebase use budget-tracker-28b68
+firebase deploy --only hosting,firestore:rules,firestore:indexes
+```
+
+## Recurring transactions
+
+### Included no-cost behavior
+
+Whenever a user signs in or opens the app, it checks active recurring templates. Every due occurrence is inserted with a deterministic document ID, preventing duplicate entries. If the app was not opened on the due date, it catches up all missed occurrences the next time it opens.
+
+### Optional true background schedule
+
+The included Cloud Function runs daily at 00:05 in `Asia/Kolkata`, even when the app is closed. Scheduled functions require a Firebase **Blaze** billing plan because they use Cloud Scheduler.
+
+```bash
+cd functions
+npm install
+cd ..
+firebase deploy --only functions
+```
+
+The Cloud Function and browser catch-up use the same deterministic IDs, so enabling both does not create duplicates.
+
+## Excel bulk upload
+
+Use `expense-tracker-import-template.xlsx`, or upload an `.xlsx`, `.xls`, or `.csv` file containing these columns:
+
+| Column | Required | Accepted values / behavior |
+|---|---:|---|
+| Date | Yes | `YYYY-MM-DD` or a valid Excel date |
+| Amount | Yes | Positive number |
+| Type | Yes | `Income`, `Expense`, or `Investment` |
+| Category | Yes | Any non-empty category; suggested values are in the template |
+| Budget Bucket | Recommended | `Needs`, `Wants`, `Savings`, or `Excluded`. Investments become Savings; income becomes Excluded. |
+| Description | Yes | Defaults to category if omitted by a custom file |
+| Payment Method | No | UPI, card, bank, cash, etc. |
+| Event | No | Matches an existing event by name |
+| Tags | No | Comma-separated |
+| Recurring | No | Yes/No, True/False, 1/0 |
+| Frequency | If recurring | Weekly, Monthly, or Yearly |
+
+Invalid rows are skipped and reported before import. Imports are committed in safe batches.
+
+## 50/30/20 logic
+
+For the selected month:
+
+- **Needs:** expense transactions assigned to `Needs`, target at or below 50% of income
+- **Wants:** expense transactions assigned to `Wants`, target at or below 30% of income
+- **Savings:** investment transactions, target at or above 20% of income
+- **Income:** excluded from the three spending buckets
+- **Investments:** not included in expense totals
+- **Available cash:** income − expenses − investments
+
+The rule is a guide rather than financial advice. Users can select Needs or Wants for each expense.
+
+## AI-ready export
+
+Choose **Download → AI-ready data (.json)**. The file contains:
+
+- A plain-language instruction explaining how to treat investments
+- Currency and profile targets
+- Overall totals
+- Category summaries for income, expenses, and investments
+- Events
+- Clean transaction rows
+
+The file can be uploaded to an AI tool for additional analysis. Review the file before sharing because it may contain personal financial information.
+
+## Firestore data model
 
 ```text
-users/{firebaseAuthUid}/transactions/{transactionId}
+users/{uid}                         profile settings
+users/{uid}/transactions/{id}       ledger entries
+users/{uid}/events/{id}             event views and budgets
+users/{uid}/recurring/{id}          recurring templates
 ```
 
-A transaction contains:
+The supplied rules allow a signed-in user to access only their own path.
 
-```js
-{
-  date: "2026-12-01",
-  amount: 1250,
-  type: "expense",
-  category: "Food",
-  createdAt: Timestamp,
-  updatedAt: Timestamp
-}
-```
+## Production hardening checklist
 
-## Important behavior
+- Deploy the included Firestore rules before adding real data.
+- Restrict the Firebase API key to the required Firebase APIs and approved web origins in Google Cloud Console.
+- Enable Firebase App Check for Firestore and Authentication after testing.
+- Keep the Firebase CLI and Functions dependencies updated.
+- Use a custom domain with HTTPS for production.
+- Export or back up important data periodically.
+- Do not store bank passwords, card numbers, CVVs, tax IDs, or secret keys in transaction descriptions.
 
-Anonymous Authentication keeps a user signed in on the same browser. Clearing browser storage, using private browsing, or switching devices creates a different anonymous user and therefore a different transaction list. For cross-device access, add email/password or Google sign-in and link the anonymous account before it is lost.
+## Browser support
 
-## License
-
-MIT
+Current Chrome, Edge, Firefox, and Safari. The app requires JavaScript, ES modules, IndexedDB/local browser storage used by Firebase, and network access to Firebase plus the Chart.js and SheetJS CDNs.
